@@ -296,7 +296,13 @@ class StockSwingEngine:
             vol_ratio = float(last["Volume"] / avg_vol20) if avg_vol20 > 0 else 1.0
             _, wick_reason = self._candle_quality_penalty(df)
 
-            if close_now < sma20 * 0.992 and vol_ratio >= 1.20 and unrealized_plpc <= -0.008:
+            cal = self.library.get_early_exit_calibration()
+            mult = float(cal.get("multiplier", 1.0))
+            # Si la sortie anticipée est peu différenciée du SL (< 1.0), on exige un volume vendeur plus net
+            req_vol = 1.20 / mult
+            req_pl = -0.008 * (1.15 if mult < 1.0 else 1.0)
+
+            if close_now < sma20 * 0.992 and vol_ratio >= req_vol and unrealized_plpc <= req_pl:
                 return f"Cassure SMA20 sous volume {vol_ratio:.1f}x"
 
             if regime_tag == "BAISSIER" and close_now < close_prev * 0.985 and unrealized_plpc <= -0.015:
@@ -552,9 +558,10 @@ class StockSwingEngine:
         )
 
         lib_txt = self.library.get_summary_for_committee(target_symbol, regime_tag) if target_symbol else ""
+        wk_txt = self.library.get_weekly_playbook_summary()
         mem_txt = self.memory.get_recent_lessons_summary(limit=3)
 
-        extra = " | ".join(p for p in (lib_txt, mem_txt) if p)
+        extra = " | ".join(p for p in (lib_txt, wk_txt, mem_txt) if p)
         return (
             f"Largeur univers ({above_sma20_count}/{evaluated_count} titres > SMA20: {breadth_pct:.1f}%) | "
             f"{perf_str} | {exp_str}"
@@ -808,6 +815,12 @@ class StockSwingEngine:
 
             if not best_choice:
                 print("😴 Aucun candidat ne passe les garde-fous pro actions et la bibliothèque (mode flat / maintien).", flush=True)
+                self.library.generate_weekly_playbook_if_due(
+                    now_utc,
+                    exp_stats,
+                    self.get_dual_accounts_summary(total_portfolio, current_invested),
+                    self.memory.get_recent_lessons_summary(limit=3),
+                )
                 self.print_dual_accounts_summary(total_portfolio, current_invested)
                 self.save_state()
                 return
@@ -815,6 +828,12 @@ class StockSwingEngine:
             chosen_tranche = round(float(best_choice["tranche_capital"]), 2)
             if chosen_tranche <= 0 or (current_invested + chosen_tranche) > max_exposure_capital:
                 print(f"🛑 Plafond global de 40% atteint ({current_exposure_pct:.1f}%) ou capital actif insuffisant. Aucun nouvel achat.", flush=True)
+                self.library.generate_weekly_playbook_if_due(
+                    now_utc,
+                    exp_stats,
+                    self.get_dual_accounts_summary(total_portfolio, current_invested),
+                    self.memory.get_recent_lessons_summary(limit=3),
+                )
                 self.print_dual_accounts_summary(total_portfolio, current_invested)
                 self.save_state()
                 return
@@ -836,6 +855,12 @@ class StockSwingEngine:
 
             if decision != "VALIDÉ":
                 print(f"🛡️ Ordre annulé pour {clean_symbol} : {feedback}", flush=True)
+                self.library.generate_weekly_playbook_if_due(
+                    now_utc,
+                    exp_stats,
+                    self.get_dual_accounts_summary(total_portfolio, current_invested),
+                    self.memory.get_recent_lessons_summary(limit=3),
+                )
                 self.print_dual_accounts_summary(total_portfolio, current_invested)
                 self.save_state()
                 return
@@ -866,5 +891,11 @@ class StockSwingEngine:
         else:
             print("\n😴 Aucun signal d'entrée ou de renforcement détecté sur ce cycle.", flush=True)
 
+        self.library.generate_weekly_playbook_if_due(
+            now_utc,
+            exp_stats,
+            self.get_dual_accounts_summary(total_portfolio, current_invested),
+            self.memory.get_recent_lessons_summary(limit=3),
+        )
         self.print_dual_accounts_summary(total_portfolio, current_invested)
         self.save_state()
