@@ -2,7 +2,7 @@
     "current_position": "AAPL",
     "entry_price": 351.85,
     "last_buy_dates": {},
-    "last_run": "2026-11-30T17:58:56.541099+00:00",
+    "last_run": "2026-11-30T20:25:09.533580+00:00",
     "trades": [],
     "market_journal": {
         "signals": [
@@ -474,6 +474,14 @@
                 "symbol": "COST",
                 "price": 1084.57,
                 "score": 75,
+                "regime": "BAISSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-11-30",
+                "symbol": "LLY",
+                "price": 1405.18,
+                "score": 90,
                 "regime": "BAISSIER",
                 "evaluated_5d": false
             }
