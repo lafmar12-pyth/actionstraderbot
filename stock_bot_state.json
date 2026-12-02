@@ -2,7 +2,7 @@
     "current_position": "AAPL",
     "entry_price": 351.85,
     "last_buy_dates": {},
-    "last_run": "2026-12-01T18:49:55.014635+00:00",
+    "last_run": "2026-12-02T16:39:52.516193+00:00",
     "trades": [],
     "market_journal": {
         "signals": [
@@ -291,7 +291,8 @@
                 "price": 356.88,
                 "score": 90,
                 "regime": "BAISSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": 0.29
             },
             {
                 "date": "2026-11-25",
@@ -299,7 +300,8 @@
                 "price": 173.55,
                 "score": 75,
                 "regime": "BAISSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": 0.12
             },
             {
                 "date": "2026-11-25",
@@ -307,7 +309,8 @@
                 "price": 1090.73,
                 "score": 90,
                 "regime": "BAISSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -0.14
             },
             {
                 "date": "2026-11-25",
@@ -315,7 +318,8 @@
                 "price": 121.85,
                 "score": 75,
                 "regime": "BAISSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": 6.98
             },
             {
                 "date": "2026-11-25",
@@ -323,7 +327,8 @@
                 "price": 144.63,
                 "score": 90,
                 "regime": "BAISSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -1.11
             },
             {
                 "date": "2026-11-25",
@@ -331,7 +336,8 @@
                 "price": 98.07,
                 "score": 90,
                 "regime": "BAISSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -2.67
             },
             {
                 "date": "2026-11-25",
@@ -339,7 +345,8 @@
                 "price": 132.03,
                 "score": 75,
                 "regime": "BAISSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -3.03
             },
             {
                 "date": "2026-11-25",
@@ -347,7 +354,8 @@
                 "price": 352.76,
                 "score": 100,
                 "regime": "BAISSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -0.33
             },
             {
                 "date": "2026-11-25",
@@ -355,7 +363,8 @@
                 "price": 126.02,
                 "score": 100,
                 "regime": "BAISSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": 3.23
             },
             {
                 "date": "2026-11-25",
@@ -363,7 +372,8 @@
                 "price": 422.2,
                 "score": 90,
                 "regime": "BAISSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": 2.38
             },
             {
                 "date": "2026-11-25",
@@ -371,7 +381,8 @@
                 "price": 654.87,
                 "score": 90,
                 "regime": "BAISSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": 3.01
             },
             {
                 "date": "2026-11-27",
@@ -556,11 +567,91 @@
                 "score": 90,
                 "regime": "HAUSSIER",
                 "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-02",
+                "symbol": "AAPL",
+                "price": 351.6,
+                "score": 90,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-02",
+                "symbol": "AMZN",
+                "price": 261.69,
+                "score": 90,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-02",
+                "symbol": "TSLA",
+                "price": 422.6,
+                "score": 75,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-02",
+                "symbol": "CNI",
+                "price": 130.09,
+                "score": 90,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-02",
+                "symbol": "V",
+                "price": 432.25,
+                "score": 75,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-02",
+                "symbol": "MA",
+                "price": 674.58,
+                "score": 75,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-02",
+                "symbol": "HD",
+                "price": 357.92,
+                "score": 75,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-02",
+                "symbol": "COST",
+                "price": 1089.23,
+                "score": 90,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-02",
+                "symbol": "PEP",
+                "price": 143.03,
+                "score": 90,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-02",
+                "symbol": "LLY",
+                "price": 1418.69,
+                "score": 90,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
             }
         ],
         "stats": {
-            "total_5d": 31,
-            "wins_5d": 25
+            "total_5d": 42,
+            "wins_5d": 31
         }
     },
     "cushion_reserve": 0.0,
