@@ -2,7 +2,7 @@
     "current_position": "AAPL",
     "entry_price": 351.85,
     "last_buy_dates": {},
-    "last_run": "2026-12-02T18:48:42.515636+00:00",
+    "last_run": "2026-12-03T16:43:42.441586+00:00",
     "trades": [],
     "market_journal": {
         "signals": [
@@ -644,6 +644,54 @@
                 "date": "2026-12-02",
                 "symbol": "LLY",
                 "price": 1418.69,
+                "score": 90,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-03",
+                "symbol": "TSLA",
+                "price": 425.56,
+                "score": 75,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-03",
+                "symbol": "V",
+                "price": 430.78,
+                "score": 75,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-03",
+                "symbol": "MA",
+                "price": 664.92,
+                "score": 75,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-03",
+                "symbol": "HD",
+                "price": 353.15,
+                "score": 75,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-03",
+                "symbol": "PG",
+                "price": 173.98,
+                "score": 75,
+                "regime": "HAUSSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-03",
+                "symbol": "COST",
+                "price": 1096.57,
                 "score": 90,
                 "regime": "HAUSSIER",
                 "evaluated_5d": false
