@@ -24,6 +24,13 @@ MIN_PYRAMID_SCORE = 82
 MAX_POSITIONS_PER_SECTOR = 2
 CUSHION_SPLIT_RATIO = 0.50  # 50% des bénéfices mis de côté dans le coussin 50/50
 
+# Verrouillage progressif pour viser au moins +0,50% net
+PROFIT_LOCK_TRIGGER_1 = 0.008   # +0,80% latent -> plancher verrouillé à +0,55%
+PROFIT_LOCK_FLOOR_1 = 0.0055    # +0,55% net minimum
+PROFIT_LOCK_TRIGGER_2 = 0.020   # +2,00% latent -> plancher verrouillé à +1,30%
+PROFIT_LOCK_FLOOR_2 = 0.013     # +1,30% net minimum
+MIN_NET_PROFIT_EXIT = 0.0055    # +0,55% minimum pour sortir sur essoufflement
+
 SECTOR_MAP = {
     # Tech & Croissance
     "AAPL": "TECH", "MSFT": "TECH", "GOOGL": "TECH", "AMZN": "TECH",
@@ -298,7 +305,6 @@ class StockSwingEngine:
 
             cal = self.library.get_early_exit_calibration()
             mult = float(cal.get("multiplier", 1.0))
-            # Si la sortie anticipée est peu différenciée du SL (< 1.0), on exige un volume vendeur plus net
             req_vol = 1.20 / mult
             req_pl = -0.008 * (1.15 if mult < 1.0 else 1.0)
 
@@ -308,6 +314,23 @@ class StockSwingEngine:
             if regime_tag == "BAISSIER" and close_now < close_prev * 0.985 and unrealized_plpc <= -0.015:
                 extra = f" + {wick_reason}" if wick_reason else ""
                 return f"Repli baissier SPY + baisse titre{extra}"
+        except Exception:
+            return None
+        return None
+
+    def _check_profit_exhaustion_exit(self, symbol: str, unrealized_plpc: float, regime_tag: str) -> str | None:
+        """Encaisse dès +0,55% net si le mouvement montre un essoufflement ou un retournement macro."""
+        if unrealized_plpc < MIN_NET_PROFIT_EXIT or unrealized_plpc >= 0.015:
+            return None
+        try:
+            df = self.get_historical_bars(symbol, calendar_days=30)
+            if df.empty:
+                return None
+            wick_penalty, wick_reason = self._candle_quality_penalty(df)
+            if wick_penalty < 0:
+                return f"Essoufflement ({wick_reason})"
+            if regime_tag == "BAISSIER":
+                return "Sécurisation +0.50% net sous régime SPY baissier"
         except Exception:
             return None
         return None
@@ -418,12 +441,14 @@ class StockSwingEngine:
         sl_trades = [t for t in closed if t.get("reason") == "STOP-LOSS"]
         be_trades = [t for t in closed if t.get("reason") == "BREAK-EVEN"]
         tp_trades = [t for t in closed if t.get("reason") == "TAKE-PROFIT"]
+        locked_trades = [t for t in closed if t.get("reason") in ("PROFIT-LOCK", "GAIN-PROTÉGÉ")]
 
         stats["by_reason"] = {
             "early_exit": self._stats_for_closed_trades(early_trades),
             "stop_loss": self._stats_for_closed_trades(sl_trades),
             "break_even": self._stats_for_closed_trades(be_trades),
             "take_profit": self._stats_for_closed_trades(tp_trades),
+            "profit_lock": self._stats_for_closed_trades(locked_trades),
         }
         return stats
 
@@ -579,7 +604,7 @@ class StockSwingEngine:
                 pass
 
     def manage_open_positions(self, open_positions, active_capital, regime_tag="NEUTRE"):
-        """Gère les sorties avec Stop-Loss dynamique (Break-Even), sortie anticipée et protection Anti-PDT."""
+        """Gère les sorties avec verrouillage +0.55% net, Stop-Loss dynamique, sortie anticipée et Anti-PDT."""
         if not open_positions:
             return 0
 
@@ -602,18 +627,30 @@ class StockSwingEngine:
             else:
                 dynamic_sl = self.base_stop_loss_pct
 
+            last_buy_date = self.trade_history.get("last_buy_dates", {}).get(symbol)
+            is_same_day = (last_buy_date == today_str)
+
+            # Verrouillage progressif dès que le trade est éligible au swing (>= J+1)
+            profit_floor = None
+            if not is_same_day:
+                if unrealized_plpc >= PROFIT_LOCK_TRIGGER_2:
+                    profit_floor = PROFIT_LOCK_FLOOR_2
+                elif unrealized_plpc >= PROFIT_LOCK_TRIGGER_1:
+                    profit_floor = PROFIT_LOCK_FLOOR_1
+
+            floor_display = f"{profit_floor*100:+.2f}%" if profit_floor is not None else f"{dynamic_sl*100:+.1f}%"
             print(
                 f"   • {symbol:6} | Palier {tranches_est}/4 ({weight_pct:4.1f}%) | "
-                f"P&L: {unrealized_plpc*100:+6.2f}% | SL actif: {dynamic_sl*100:+.1f}%",
+                f"P&L: {unrealized_plpc*100:+6.2f}% | Plancher/SL: {floor_display}",
                 flush=True,
             )
 
-            last_buy_date = self.trade_history.get("last_buy_dates", {}).get(symbol)
-            if last_buy_date == today_str and unrealized_plpc > -0.05:
+            if is_same_day and unrealized_plpc > -0.05:
                 print(f"     ⏳ Position ouverte aujourd'hui ({today_str}) : maintien jusqu'à demain (Règle Swing / Anti-PDT).", flush=True)
                 continue
 
             early_reason = self._check_early_risk_exit(symbol, unrealized_plpc, regime_tag)
+            exhaustion_reason = self._check_profit_exhaustion_exit(symbol, unrealized_plpc, regime_tag)
 
             if unrealized_plpc >= self.take_profit_pct:
                 print(f"   🎯 TAKE-PROFIT atteint sur {symbol} ({unrealized_plpc*100:+.2f}%) -> Clôture !", flush=True)
@@ -624,6 +661,30 @@ class StockSwingEngine:
                 cushion_msg = f" | Coussin 50/50: `+{cushion_added:.2f}$`" if cushion_added > 0 else ""
                 send_telegram_alert(
                     f"🎯 *TAKE-PROFIT* sur `{symbol}` : `{unrealized_plpc*100:+.2f}%` (`{unrealized_pl:+.2f}$`){cushion_msg}"
+                )
+                closed_count += 1
+
+            elif profit_floor is not None and unrealized_plpc <= profit_floor:
+                print(f"   🔒 PROFIT-LOCK atteint sur {symbol} ({unrealized_plpc*100:+.2f}% <= {profit_floor*100:+.2f}%) -> Clôture !", flush=True)
+                self._cancel_open_orders_for_symbol(symbol)
+                self.trading_client.close_position(symbol)
+                self.trade_history.get("last_buy_dates", {}).pop(symbol, None)
+                cushion_added = self._record_closed_trade(symbol, "PROFIT-LOCK", unrealized_plpc, unrealized_pl)
+                cushion_msg = f" | Coussin 50/50: `+{cushion_added:.2f}$`" if cushion_added > 0 else ""
+                send_telegram_alert(
+                    f"🔒 *PROFIT-LOCK* sur `{symbol}` : `{unrealized_plpc*100:+.2f}%` (`{unrealized_pl:+.2f}$`){cushion_msg}"
+                )
+                closed_count += 1
+
+            elif exhaustion_reason:
+                print(f"   💰 GAIN-PROTÉGÉ sur {symbol} ({unrealized_plpc*100:+.2f}%) : {exhaustion_reason}", flush=True)
+                self._cancel_open_orders_for_symbol(symbol)
+                self.trading_client.close_position(symbol)
+                self.trade_history.get("last_buy_dates", {}).pop(symbol, None)
+                cushion_added = self._record_closed_trade(symbol, "GAIN-PROTÉGÉ", unrealized_plpc, unrealized_pl)
+                cushion_msg = f" | Coussin 50/50: `+{cushion_added:.2f}$`" if cushion_added > 0 else ""
+                send_telegram_alert(
+                    f"💰 *GAIN-PROTÉGÉ* sur `{symbol}` : `{unrealized_plpc*100:+.2f}%` (`{unrealized_pl:+.2f}$`) — {exhaustion_reason}{cushion_msg}"
                 )
                 closed_count += 1
 
@@ -845,57 +906,5 @@ class StockSwingEngine:
             print(f"\n🧠 Soumission du dossier Swing {clean_symbol} [{action_label}] au comité multi-IA...", flush=True)
             decision, feedback = ask_dual_ai_decision(
                 symbol=clean_symbol,
-                price=best_choice["price"],
-                score=best_choice["score"],
-                reason=best_choice["reason"],
-                trend=market_trend,
-                recent_history=list(positions_map.keys()),
-                memory_summary=enriched_memory,
-            )
-
-            if decision != "VALIDÉ":
-                print(f"🛡️ Ordre annulé pour {clean_symbol} : {feedback}", flush=True)
-                self.library.generate_weekly_playbook_if_due(
-                    now_utc,
-                    exp_stats,
-                    self.get_dual_accounts_summary(total_portfolio, current_invested),
-                    self.memory.get_recent_lessons_summary(limit=3),
-                )
-                self.print_dual_accounts_summary(total_portfolio, current_invested)
-                self.save_state()
-                return
-
-            order_req = MarketOrderRequest(
-                symbol=clean_symbol,
-                notional=chosen_tranche,
-                side=OrderSide.BUY,
-                time_in_force=TimeInForce.DAY,
-            )
-            order = self.trading_client.submit_order(order_req)
-            self.trade_history.setdefault("last_buy_dates", {})[clean_symbol] = today_str
-            self.trade_history.setdefault("trades", []).append({
-                "date": now_utc.isoformat(),
-                "type": "OUVERTURE",
-                "symbol": clean_symbol,
-                "notional": chosen_tranche,
-                "price": round(float(best_choice["price"]), 2),
-                "score": best_choice["score"],
-                "order_id": str(getattr(order, "id", "")),
-            })
-            current_invested += chosen_tranche
-            print(f"✅ Ordre d'achat soumis pour {clean_symbol} ({chosen_tranche:.2f}$ — {action_label}).", flush=True)
-            send_telegram_alert(
-                f"🚀 *ACHAT {action_label}* : `{clean_symbol}` à `{best_choice['price']:.2f}$` "
-                f"(`{chosen_tranche:.2f}$`, score `{best_choice['score']}/100`)"
-            )
-        else:
-            print("\n😴 Aucun signal d'entrée ou de renforcement détecté sur ce cycle.", flush=True)
-
-        self.library.generate_weekly_playbook_if_due(
-            now_utc,
-            exp_stats,
-            self.get_dual_accounts_summary(total_portfolio, current_invested),
-            self.memory.get_recent_lessons_summary(limit=3),
-        )
-        self.print_dual_accounts_summary(total_portfolio, current_invested)
-        self.save_state()
+                price=best_
+            
