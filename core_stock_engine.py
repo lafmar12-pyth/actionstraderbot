@@ -906,4 +906,291 @@ class StockSwingEngine:
             print(f"\n🧠 Soumission du dossier Swing {clean_symbol} [{action_label}] au comité multi-IA...", flush=True)
             decision, feedback = ask_dual_ai_decision(
                 symbol=clean_symbol,
-                price=best_
+                price=best_f"🔒 *PROFIT-LOCK* sur `{symbol}` : `{unrealized_plpc*100:+.2f}%` (`{unrealized_pl:+.2f}$`){cushion_msg}"
+                )
+                closed_count += 1
+
+            elif exhaustion_reason:
+                print(f"   💰 GAIN-PROTÉGÉ sur {symbol} ({unrealized_plpc*100:+.2f}%) : {exhaustion_reason}", flush=True)
+                self._cancel_open_orders_for_symbol(symbol)
+                self.trading_client.close_position(symbol)
+                self.trade_history.get("last_buy_dates", {}).pop(symbol, None)
+                cushion_added = self._record_closed_trade(symbol, "GAIN-PROTÉGÉ", unrealized_plpc, unrealized_pl)
+                cushion_msg = f" | Coussin 50/50: `+{cushion_added:.2f}$`" if cushion_added > 0 else ""
+                send_telegram_alert(
+                    f"💰 *GAIN-PROTÉGÉ* sur `{symbol}` : `{unrealized_plpc*100:+.2f}%` (`{unrealized_pl:+.2f}$`) — {exhaustion_reason}{cushion_msg}"
+                )
+                closed_count += 1
+
+            elif unrealized_plpc <= dynamic_sl:
+                sl_type = "BREAK-EVEN" if dynamic_sl == 0.0 else "STOP-LOSS"
+                print(f"   🛑 {sl_type} atteint sur {symbol} ({unrealized_plpc*100:+.2f}%) -> Clôture !", flush=True)
+                self._cancel_open_orders_for_symbol(symbol)
+                self.trading_client.close_position(symbol)
+                self.trade_history.get("last_buy_dates", {}).pop(symbol, None)
+                cushion_added = self._record_closed_trade(symbol, sl_type, unrealized_plpc, unrealized_pl)
+                cushion_msg = f" | Coussin 50/50: `+{cushion_added:.2f}$`" if cushion_added > 0 else ""
+                send_telegram_alert(
+                    f"🛑 *{sl_type}* sur `{symbol}` (Palier {tranches_est}/4) : `{unrealized_plpc*100:+.2f}%` (`{unrealized_pl:+.2f}$`){cushion_msg}"
+                )
+                closed_count += 1
+
+            elif early_reason:
+                print(f"   ⚠️ SORTIE ANTICIPÉE sur {symbol} ({unrealized_plpc*100:+.2f}%) : {early_reason}", flush=True)
+                self._cancel_open_orders_for_symbol(symbol)
+                self.trading_client.close_position(symbol)
+                self.trade_history.get("last_buy_dates", {}).pop(symbol, None)
+                cushion_added = self._record_closed_trade(symbol, "SORTIE-ANTICIPÉE", unrealized_plpc, unrealized_pl)
+                cushion_msg = f" | Coussin 50/50: `+{cushion_added:.2f}$`" if cushion_added > 0 else ""
+                send_telegram_alert(
+                    f"⚠️ *SORTIE ANTICIPÉE* sur `{symbol}` : `{unrealized_plpc*100:+.2f}%` (`{unrealized_pl:+.2f}$`) — {early_reason}{cushion_msg}"
+                )
+                closed_count += 1
+
+        return closed_count
+
+    def run_cycle(self):
+        now_utc = datetime.now(timezone.utc)
+        print(f"[{now_utc.isoformat()}] Lancement du cycle Swing Trading Actions...", flush=True)
+
+        if not self.is_market_open():
+            print("💤 Le marché boursier est actuellement FERMÉ. Cycle ignoré.", flush=True)
+            return
+
+        account = self.trading_client.get_account()
+        total_portfolio = float(account.equity)
+        cushion_reserve = max(0.0, float(self.trade_history.get("cushion_reserve", 0.0)))
+        active_capital = max(0.0, total_portfolio - cushion_reserve)
+
+        nominal_tranche = active_capital * self.tranche_pct
+        max_per_stock_capital = active_capital * self.max_per_stock_pct
+        max_exposure_capital = active_capital * self.max_capital_usage
+
+        market_trend = self.get_market_macro_trend()
+        regime_tag = "HAUSSIER" if "HAUSSIER" in market_trend else ("BAISSIER" if "BAISSIER" in market_trend else "NEUTRE")
+        today_str = now_utc.strftime("%Y-%m-%d")
+
+        open_positions = self.trading_client.get_all_positions()
+        if self.manage_open_positions(open_positions, active_capital, regime_tag=regime_tag) > 0:
+            open_positions = self.trading_client.get_all_positions()
+            cushion_reserve = max(0.0, float(self.trade_history.get("cushion_reserve", 0.0)))
+            active_capital = max(0.0, total_portfolio - cushion_reserve)
+            nominal_tranche = active_capital * self.tranche_pct
+            max_per_stock_capital = active_capital * self.max_per_stock_pct
+            max_exposure_capital = active_capital * self.max_capital_usage
+
+        open_orders = self.trading_client.get_orders(filter=GetOrdersRequest(status=QueryOrderStatus.OPEN))
+        pending_buy_symbols = {o.symbol for o in open_orders if o.side == OrderSide.BUY}
+
+        positions_map = {pos.symbol: pos for pos in open_positions}
+        current_invested = sum(float(pos.market_value) for pos in open_positions)
+        current_exposure_pct = (current_invested / active_capital) * 100.0 if active_capital > 0 else 0.0
+
+        exp_stats = self.compute_expectancy_stats()
+        print(
+            f"\n💰 Compte Trading (actif) : {active_capital:.2f} $ | Coussin 50/50 : {cushion_reserve:.2f} $ "
+            f"(Équité Alpaca : {total_portfolio:.2f} $)",
+            flush=True,
+        )
+        print(f"💵 Tranche nominale (2% actif) : {nominal_tranche:.2f} $", flush=True)
+        print(f"📊 Exposition globale : {current_invested:.2f} $ ({current_exposure_pct:.1f}% / 40.0% max)", flush=True)
+        print(f"🌍 Météo Marché : {market_trend}", flush=True)
+        if exp_stats["count"] > 0:
+            print(
+                f"📈 Espérance réelle ({exp_stats['count']} clôtures) : {exp_stats['expectancy']:+.2f}% "
+                f"| Win rate : {exp_stats['win_rate']:.1f}% | Gain moy. : +{exp_stats['avg_win']:.2f}% | Perte moy. : -{exp_stats['avg_loss']:.2f}%",
+                flush=True,
+            )
+            by_reason = exp_stats.get("by_reason", {})
+            early_s = by_reason.get("early_exit", {})
+            sl_s = by_reason.get("stop_loss", {})
+            if early_s.get("count", 0) > 0 or sl_s.get("count", 0) > 0:
+                print(
+                    f"   ↳ Comparatif sorties : SORTIE-ANTICIPÉE ({early_s.get('count', 0)} trades, "
+                    f"perte moy. -{early_s.get('avg_loss', 0.0):.2f}%, esp. {early_s.get('expectancy', 0.0):+.2f}%) "
+                    f"vs STOP-LOSS ({sl_s.get('count', 0)} trades, "
+                    f"perte moy. -{sl_s.get('avg_loss', 0.0):.2f}%, esp. {sl_s.get('expectancy', 0.0):+.2f}%)",
+                    flush=True,
+                )
+
+        candidates = []
+        snapshots = []
+        print(f"\n🔍 Scan des {len(self.symbols)} actions de la watchlist...", flush=True)
+
+        for symbol in self.symbols:
+            try:
+                df = self.get_historical_bars(symbol, calendar_days=120)
+                if df.empty:
+                    continue
+
+                current_price = float(df["Close"].iloc[-1])
+                score, reason, metrics = self.evaluate_stock_opportunity(df)
+                tranche_capital, adj_pct, adr_pct = self.compute_volatility_adjusted_tranche(df, active_capital)
+
+                snapshots.append({
+                    "symbol": symbol,
+                    "price": current_price,
+                    "score": score,
+                    "regime": regime_tag,
+                    "analyzed": len(df) >= 55,
+                    "above_sma20": metrics["above_sma20"],
+                })
+
+                if symbol in pending_buy_symbols:
+                    print(f"   • {symbol:10} | Ordre d'achat déjà en attente chez Alpaca - Ignoré", flush=True)
+                    continue
+
+                existing_pos = positions_map.get(symbol)
+                current_stock_value = float(existing_pos.market_value) if existing_pos else 0.0
+                current_stock_pct = (current_stock_value / active_capital) * 100.0 if active_capital > 0 else 0.0
+
+                if not existing_pos:
+                    print(f"   • {symbol:10} | Prix: {current_price:8.2f}$ | ADR14: {adr_pct:4.1f}% ({adj_pct:4.1f}%) | Score: {score:3}/100 | {reason}", flush=True)
+                    if score >= MIN_NEW_ENTRY_SCORE and (current_stock_value + tranche_capital) <= (max_per_stock_capital * 1.05):
+                        candidates.append({
+                            "symbol": symbol,
+                            "price": current_price,
+                            "score": score,
+                            "tranche_capital": tranche_capital,
+                            "adj_pct": adj_pct,
+                            "reason": f"[Entrée 1/4 - {adj_pct:.1f}%] {reason}",
+                            "is_pyramid": False,
+                            "tranche_num": 1,
+                        })
+                else:
+                    unrealized_plpc = float(existing_pos.unrealized_plpc)
+                    next_tranche = min(4, round(current_stock_pct / 2.0) + 1)
+                    print(
+                        f"   • {symbol:10} | Prix: {current_price:8.2f}$ | ADR14: {adr_pct:4.1f}% | "
+                        f"Score: {score:3}/100 | En cours ({current_stock_pct:.1f}%, P&L: {unrealized_plpc*100:+.1f}%)",
+                        flush=True,
+                    )
+
+                    if (current_stock_value + tranche_capital) <= (max_per_stock_capital * 1.05):
+                        if score >= MIN_PYRAMID_SCORE and unrealized_plpc >= self.min_gain_to_pyramid:
+                            candidates.append({
+                                "symbol": symbol,
+                                "price": current_price,
+                                "score": min(100, score + 5),
+                                "tranche_capital": tranche_capital,
+                                "adj_pct": adj_pct,
+                                "reason": f"[Renforcement {next_tranche}/4 -> +{adj_pct:.1f}%] P&L {unrealized_plpc*100:+.1f}% | {reason}",
+                                "is_pyramid": True,
+                                "tranche_num": next_tranche,
+                            })
+            except Exception as e:
+                print(f"   ⚠️ Erreur d'analyse sur {symbol}: {e}", flush=True)
+
+        self._record_and_evaluate_observations(snapshots, today_str)
+
+        if candidates:
+            candidates.sort(key=lambda x: x["score"], reverse=True)
+
+            best_choice = None
+            for cand in candidates:
+                allowed, block_reason = self.can_open_stock_trade(cand, now_utc, exp_stats, positions_map)
+                if not allowed:
+                    print(f"🛡️ [Filtre Pro Actions] {cand['symbol']} ignoré : {block_reason}", flush=True)
+                    continue
+
+                lib_eval = self.library.evaluate_candidate(
+                    symbol=cand["symbol"],
+                    base_score=cand["score"],
+                    regime=regime_tag,
+                    is_pyramid=bool(cand.get("is_pyramid")),
+                )
+                if lib_eval["veto"]:
+                    print(f"📚 [Bibliothèque] {cand['symbol']} refusé : {lib_eval['summary']}", flush=True)
+                    continue
+
+                cand["score"] = lib_eval["adjusted_score"]
+                cand["reason"] = f"{cand['reason']} | Biblio ({lib_eval['delta']:+d}): {lib_eval['summary']}"
+                best_choice = cand
+                break
+
+            if not best_choice:
+                print("😴 Aucun candidat ne passe les garde-fous pro actions et la bibliothèque (mode flat / maintien).", flush=True)
+                self.library.generate_weekly_playbook_if_due(
+                    now_utc,
+                    exp_stats,
+                    self.get_dual_accounts_summary(total_portfolio, current_invested),
+                    self.memory.get_recent_lessons_summary(limit=3),
+                )
+                self.print_dual_accounts_summary(total_portfolio, current_invested)
+                self.save_state()
+                return
+
+            chosen_tranche = round(float(best_choice["tranche_capital"]), 2)
+            if chosen_tranche <= 0 or (current_invested + chosen_tranche) > max_exposure_capital:
+                print(f"🛑 Plafond global de 40% atteint ({current_exposure_pct:.1f}%) ou capital actif insuffisant. Aucun nouvel achat.", flush=True)
+                self.library.generate_weekly_playbook_if_due(
+                    now_utc,
+                    exp_stats,
+                    self.get_dual_accounts_summary(total_portfolio, current_invested),
+                    self.memory.get_recent_lessons_summary(limit=3),
+                )
+                self.print_dual_accounts_summary(total_portfolio, current_invested)
+                self.save_state()
+                return
+
+            clean_symbol = best_choice["symbol"]
+            action_label = f"RENFORCEMENT ({best_choice['tranche_num']}/4)" if best_choice["is_pyramid"] else "NOUVELLE ENTRÉE (1/4)"
+            enriched_memory = self._build_market_memory_summary(snapshots, target_symbol=clean_symbol, regime_tag=regime_tag)
+
+            print(f"\n🧠 Soumission du dossier Swing {clean_symbol} [{action_label}] au comité multi-IA...", flush=True)
+            decision, feedback = ask_dual_ai_decision(
+                symbol=clean_symbol,
+                price=best_choice["price"],
+                score=best_choice["score"],
+                reason=best_choice["reason"],
+                trend=market_trend,
+                recent_history=list(positions_map.keys()),
+                memory_summary=enriched_memory,
+            )
+
+            if decision != "VALIDÉ":
+                print(f"🛡️ Ordre annulé pour {clean_symbol} : {feedback}", flush=True)
+                self.library.generate_weekly_playbook_if_due(
+                    now_utc,
+                    exp_stats,
+                    self.get_dual_accounts_summary(total_portfolio, current_invested),
+                    self.memory.get_recent_lessons_summary(limit=3),
+                )
+                self.print_dual_accounts_summary(total_portfolio, current_invested)
+                self.save_state()
+                return
+
+            order_req = MarketOrderRequest(
+                symbol=clean_symbol,
+                notional=chosen_tranche,
+                side=OrderSide.BUY,
+                time_in_force=TimeInForce.DAY,
+            )
+            order = self.trading_client.submit_order(order_req)
+            self.trade_history.setdefault("last_buy_dates", {})[clean_symbol] = today_str
+            self.trade_history.setdefault("trades", []).append({
+                "date": now_utc.isoformat(),
+                "type": "OUVERTURE",
+                "symbol": clean_symbol,
+                "notional": chosen_tranche,
+                "price": round(float(best_choice["price"]), 2),
+                "score": best_choice["score"],
+                "order_id": str(getattr(order, "id", "")),
+            })
+            current_invested += chosen_tranche
+            print(f"✅ Ordre d'achat soumis pour {clean_symbol} ({chosen_tranche:.2f}$ — {action_label}).", flush=True)
+            send_telegram_alert(
+                f"🚀 *ACHAT {action_label}* : `{clean_symbol}` à `{best_choice['price']:.2f}$` "
+                f"(`{chosen_tranche:.2f}$`, score `{best_choice['score']}/100`)"
+            )
+        else:
+            print("\n😴 Aucun signal d'entrée ou de renforcement détecté sur ce cycle.", flush=True)
+
+        self.library.generate_weekly_playbook_if_due(
+            now_utc,
+            exp_stats,
+            self.get_dual_accounts_summary(total_portfolio, current_invested),
+            self.memory.get_recent_lessons_summary(limit=3),
+        )
+        self.print_dual_accounts_summary(total_portfolio, current_invested)
+        self.save_state()
