@@ -5,12 +5,11 @@ permissions:
 
 on:
   schedule:
-    # 14h35 UTC = 9h35 EST (5 min après l'ouverture US/Canada en heure d'hiver)
-    # 17h00 UTC = 12h00 EST (mi-journée)
-    # 19h45 UTC = 14h45 EST (1h15 avant la clôture de 16h00 EST)
-    - cron: '35 14 * * 1-5'
-    - cron: '0 17 * * 1-5'
-    - cron: '45 19 * * 1-5'
+    # 3 fois par jour, du lundi au vendredi (heure d'hiver EST = UTC-5)
+    # 14h35 UTC = 9h35 EST | 17h00 UTC = 12h00 EST | 19h45 UTC = 14h45 EST
+    - cron: "35 14 * * 1-5"
+    - cron: "0 17 * * 1-5"
+    - cron: "45 19 * * 1-5"
   workflow_dispatch:
 
 jobs:
@@ -23,7 +22,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: '3.12'
+          python-version: "3.12"
 
       - name: Install dependencies
         run: |
