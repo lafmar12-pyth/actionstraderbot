@@ -5,11 +5,13 @@ permissions:
 
 on:
   schedule:
-    # 3 fois par jour, du lundi au vendredi (heure d'hiver EST = UTC-5)
-    # 14h35 UTC = 9h35 EST | 17h00 UTC = 12h00 EST | 19h45 UTC = 14h45 EST
+    # Heure d'hiver (EST = UTC-5) — Lundi au Vendredi
+    # 14h35 UTC = 9h35 EST (Ouverture + 5 min)
     - cron: "35 14 * * 1-5"
-    - cron: "0 17 * * 1-5"
-    - cron: "45 19 * * 1-5"
+    # 17h45 UTC = 12h45 EST (Milieu de séance)
+    - cron: "45 17 * * 1-5"
+    # 20h35 UTC = 15h35 EST (Fin de séance, 25 min avant clôture)
+    - cron: "35 20 * * 1-5"
   workflow_dispatch:
 
 jobs:
