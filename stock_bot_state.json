@@ -2,7 +2,7 @@
     "current_position": "AAPL",
     "entry_price": 351.85,
     "last_buy_dates": {},
-    "last_run": "2026-12-10T15:18:34.056532+00:00",
+    "last_run": "2026-12-10T15:32:30.841009+00:00",
     "trades": [],
     "market_journal": {
         "signals": [
@@ -855,6 +855,22 @@
                 "score": 90,
                 "regime": "BAISSIER",
                 "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-10",
+                "symbol": "AVGO",
+                "price": 328.79,
+                "score": 80,
+                "regime": "BAISSIER",
+                "evaluated_5d": false
+            },
+            {
+                "date": "2026-12-10",
+                "symbol": "NFLX",
+                "price": 59.89,
+                "score": 80,
+                "regime": "BAISSIER",
+                "evaluated_5d": false
             }
         ],
         "stats": {
@@ -863,5 +879,6 @@
         }
     },
     "cushion_reserve": 0.0,
-    "cushion_history": []
+    "cushion_history": [],
+    "day_trades_log": []
 }
