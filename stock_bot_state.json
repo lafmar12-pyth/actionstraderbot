@@ -2,7 +2,7 @@
     "current_position": "AAPL",
     "entry_price": 351.85,
     "last_buy_dates": {},
-    "last_run": "2026-12-07T20:44:24.936468+00:00",
+    "last_run": "2026-12-10T15:18:34.056532+00:00",
     "trades": [],
     "market_journal": {
         "signals": [
@@ -516,7 +516,8 @@
                 "price": 350.87,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -0.34
             },
             {
                 "date": "2026-12-01",
@@ -524,7 +525,8 @@
                 "price": 424.19,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -16.07
             },
             {
                 "date": "2026-12-01",
@@ -532,7 +534,8 @@
                 "price": 127.85,
                 "score": 90,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -4.17
             },
             {
                 "date": "2026-12-01",
@@ -540,7 +543,8 @@
                 "price": 426.1,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": 1.97
             },
             {
                 "date": "2026-12-01",
@@ -548,7 +552,8 @@
                 "price": 662.41,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": 1.14
             },
             {
                 "date": "2026-12-01",
@@ -556,7 +561,8 @@
                 "price": 359.19,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -4.2
             },
             {
                 "date": "2026-12-01",
@@ -564,7 +570,8 @@
                 "price": 172.26,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": 1.85
             },
             {
                 "date": "2026-12-01",
@@ -572,7 +579,8 @@
                 "price": 1406.36,
                 "score": 90,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -0.7
             },
             {
                 "date": "2026-12-01",
@@ -580,7 +588,8 @@
                 "price": 259.5,
                 "score": 90,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -1.48
             },
             {
                 "date": "2026-12-02",
@@ -588,7 +597,8 @@
                 "price": 351.6,
                 "score": 90,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -0.55
             },
             {
                 "date": "2026-12-02",
@@ -596,7 +606,8 @@
                 "price": 261.69,
                 "score": 90,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -2.31
             },
             {
                 "date": "2026-12-02",
@@ -604,7 +615,8 @@
                 "price": 422.6,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -15.75
             },
             {
                 "date": "2026-12-02",
@@ -612,7 +624,8 @@
                 "price": 130.09,
                 "score": 90,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -5.82
             },
             {
                 "date": "2026-12-02",
@@ -620,7 +633,8 @@
                 "price": 432.25,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": 0.52
             },
             {
                 "date": "2026-12-02",
@@ -628,7 +642,8 @@
                 "price": 674.58,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -0.68
             },
             {
                 "date": "2026-12-02",
@@ -636,7 +651,8 @@
                 "price": 357.92,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -3.86
             },
             {
                 "date": "2026-12-02",
@@ -644,7 +660,8 @@
                 "price": 1089.23,
                 "score": 90,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -1.32
             },
             {
                 "date": "2026-12-02",
@@ -652,7 +669,8 @@
                 "price": 143.03,
                 "score": 90,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -6.16
             },
             {
                 "date": "2026-12-02",
@@ -660,7 +678,8 @@
                 "price": 1418.69,
                 "score": 90,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -1.56
             },
             {
                 "date": "2026-12-03",
@@ -668,7 +687,8 @@
                 "price": 425.56,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -16.34
             },
             {
                 "date": "2026-12-03",
@@ -676,7 +696,8 @@
                 "price": 430.78,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": 0.86
             },
             {
                 "date": "2026-12-03",
@@ -684,7 +705,8 @@
                 "price": 664.92,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": 0.76
             },
             {
                 "date": "2026-12-03",
@@ -692,7 +714,8 @@
                 "price": 353.15,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -2.56
             },
             {
                 "date": "2026-12-03",
@@ -700,7 +723,8 @@
                 "price": 173.98,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": 0.84
             },
             {
                 "date": "2026-12-03",
@@ -708,7 +732,8 @@
                 "price": 1096.57,
                 "score": 90,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -1.98
             },
             {
                 "date": "2026-12-03",
@@ -716,7 +741,8 @@
                 "price": 128.86,
                 "score": 75,
                 "regime": "HAUSSIER",
-                "evaluated_5d": false
+                "evaluated_5d": true,
+                "return_5d_pct": -4.92
             },
             {
                 "date": "2026-12-04",
@@ -832,8 +858,8 @@
             }
         ],
         "stats": {
-            "total_5d": 56,
-            "wins_5d": 40
+            "total_5d": 82,
+            "wins_5d": 47
         }
     },
     "cushion_reserve": 0.0,
