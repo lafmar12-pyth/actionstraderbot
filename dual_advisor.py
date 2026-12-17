@@ -7,7 +7,7 @@ from google.genai import types
 from openai import OpenAI
 from telegram_notifier import send_ai_error_alert
 
-GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 
 def safe_api_call(max_retries=3, delay=3):
@@ -66,7 +66,7 @@ def _query_gemini_with_retry(prompt, gemini_key, max_retries=3):
                 print(f"⏳ Latence Gemini ({err_str[:40]}...). Nouvelle tentative {attempt}/{max_retries} dans {wait_time}s...", flush=True)
                 time.sleep(wait_time)
                 continue
-            return "VETO", f"Erreur Gemini: {err_str}", True
+            return "VETO", f"Erreur Gemini ({GEMINI_MODEL}): {err_str}", True
 
 
 def ask_dual_ai_decision(symbol, price, score, reason, trend, recent_history, memory_summary):
@@ -75,12 +75,12 @@ def ask_dual_ai_decision(symbol, price, score, reason, trend, recent_history, me
     et repli quantitatif local si les clés/API échouent.
     """
     prompt = f"""
-    En tant que comité des risques senior d'un fonds quantitatif actions (US & Canada), analyse cette décision de swing trading :
+    En tant que comité des risques senior d'un fonds quantitatif actions (US & Canada), analyse cette décision d'entrée :
 - Actif candidat : {symbol} à {price}$
 - Signaux techniques & Volume : {score}/100 ({reason})
 - Tendance générale du marché (S&P 500) : {trend}
-- Règle de gestion : tranche nominale de 2% du portefeuille (modulée par ADR%, pyramiding jusqu'à 8% max par action en 4 tranches, plafond global 40%).
-- Horizon temporel : Swing trading multi-jours (holding minimum 1 jour pour éviter le Pattern Day Trading).
+- Règle de gestion : tranche nominale de 2% du capital actif (modulée par ADR%, pyramiding jusqu'à 8% max par action en 4 tranches, plafond global 40%).
+- Horizon temporel : Swing multi-jours (verrouillage dès +0,80% latent vers +0,55% net minimum) avec possibilité de sortie intrajournalière à +1,35% / +1,80% (~+1,20% net) dans la limite stricte de 3 day-trades par 5 jours ouvrables.
 - Positions déjà ouvertes en portefeuille : {recent_history}
 - Consignes de vigilance : {memory_summary}
 
@@ -88,7 +88,7 @@ def ask_dual_ai_decision(symbol, price, score, reason, trend, recent_history, me
 1. CORRÉLATION SECTORIELLE : L'ajout de {symbol} crée-t-il une concentration excessive sur un même secteur par rapport aux positions déjà ouvertes ({recent_history}) ?
 2. CALENDRIER ENTREPRISE & MACRO : Y a-t-il une publication de résultats financiers (Earnings) sur {symbol} ou une annonce majeure (Fed, Banque du Canada, CPI) dans les prochaines 48h ?
 3. CONFIRMATION PAR LE VOLUME & LE MARCHÉ :
-  - Un volume relatif faible (< 0.8x de la moyenne 20j) est un signal insuffisant : si le volume est faible (< 0.8x), réponds VETO. Un volume confirmé (>= 0.8x) est favorable.
+  - Un volume relatif / RVOL faible (< 0.8x de référence) est un signal insuffisant : si le volume est faible (< 0.8x), réponds VETO. Un volume confirmé (>= 0.8x) est favorable.
   - Si le marché global ({trend}) est baissier, un achat est autorisé **uniquement si le score technique est élevé (>= 78/100)** avec volume confirmé (>= 0.8x) et force relative claire.
 4. QUALITÉ DU RENFORCEMENT : S'il s'agit d'un pyramiding, le momentum et le gain latent justifient-ils réellement d'augmenter la taille de la position ?
 
