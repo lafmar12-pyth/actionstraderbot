@@ -7,8 +7,7 @@ from google.genai import types
 from openai import OpenAI
 from telegram_notifier import send_ai_error_alert
 
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 def safe_api_call(max_retries=3, delay=3):
     """Décorateur pour retenter automatiquement un appel en cas d'erreur réseau."""
